@@ -68,9 +68,21 @@
         #timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #16a34a, #facc15); transition: width 0.3s linear; }
         #timer-overlay.low #timer-display { color: #facc15; }
         #timer-overlay.low #timer-bar { background: linear-gradient(90deg, #f59e0b, #ef4444); }
-        #timer-overlay.done #timer-display { color: #ef4444; animation: blink 0.8s steps(2, start) infinite; }
-        #timer-overlay.done #timer-bar { width: 0 !important; }
-        @keyframes blink { to { visibility: hidden; } }
+        #timer-overlay.done #timer-display {
+            color: #ef4444; font-family: 'Arial', sans-serif; font-size: 13vw;
+            animation: pulse 1s ease-in-out infinite; margin-bottom: 50px;
+        }
+        #timer-overlay.done #timer-bar-wrap,
+        #timer-overlay.done .ctrl-button { display: none; }
+        /* Tekstmodus (klok op 0:00) */
+        #timer-overlay.message-mode #timer-display {
+            font-family: 'Arial', sans-serif; font-size: 9vw; line-height: 1.25;
+            white-space: pre-wrap; word-break: break-word; max-width: 92vw;
+            max-height: 65vh; overflow-y: auto; margin-bottom: 40px;
+        }
+        #timer-overlay.message-mode #timer-bar-wrap,
+        #timer-overlay.message-mode .ctrl-button { display: none; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
         .timer-controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
         .back-button, .ctrl-button {
@@ -100,6 +112,7 @@
         }
         .upload-section h3 { margin-top: 0; }
         .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .form-row textarea { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; font-family: inherit; resize: vertical; }
         .form-row input { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
         .form-row .grow { flex: 1; min-width: 160px; }
         .time-input { width: 64px; text-align: center; }
@@ -170,14 +183,18 @@
                 <input type="text" id="editName" class="grow" placeholder="Naam" />
             </div>
             <div class="form-row" style="margin-bottom:10px;">
-                <input type="url" id="editLink" class="grow" placeholder="Spotify-link" />
+                <input type="url" id="editLink" class="grow" placeholder="Link (Spotify of andere)" />
             </div>
-            <div class="form-row" style="margin-bottom:15px;">
+            <div class="form-row" style="margin-bottom:10px;">
                 <span class="time-label">⏱ Aftelklok:
                     <input type="number" id="editMin" class="time-input" min="0" max="99" value="2" /> min
                     <input type="number" id="editSec" class="time-input" min="0" max="59" value="0" /> sec
                 </span>
             </div>
+            <div class="form-row" style="margin-bottom:15px;">
+                <textarea id="editMsg" class="grow" rows="3" placeholder="Tekst bij 0 min 0 sec (bijv. Zie Timer Spel)"></textarea>
+            </div>
+            <p class="hint" style="margin:-5px 0 15px;">Staat de tijd op 0 min 0 sec, dan telt er niets af en wordt deze tekst getoond.</p>
             <div class="form-row">
                 <button class="btn-green" onclick="saveEdit()">Opslaan</button>
                 <button class="btn-grey" onclick="closeEdit()">Annuleren</button>
@@ -194,19 +211,22 @@
 
         <div class="admin-section">
             <div class="upload-section">
-                <h3>Nieuwe Spotify-knop toevoegen</h3>
+                <h3>Nieuwe knop toevoegen</h3>
                 <div class="form-row">
                     <input type="text" id="soundName" class="grow" placeholder="Naam" />
-                    <input type="url" id="soundLink" class="grow" placeholder="Spotify-link" />
+                    <input type="url" id="soundLink" class="grow" placeholder="Link (Spotify of andere)" />
                 </div>
                 <div class="form-row" style="margin-top:10px;">
                     <span class="time-label">⏱ Aftelklok:
                         <input type="number" id="soundMin" class="time-input" min="0" max="99" value="2" /> min
                         <input type="number" id="soundSec" class="time-input" min="0" max="59" value="0" /> sec
                     </span>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                    <textarea id="soundMsg" class="grow" rows="2" placeholder="Tekst bij 0 min 0 sec (bijv. Zie Timer Spel)"></textarea>
                     <button class="btn-green" onclick="addSoundFromUI()">Toevoegen</button>
                 </div>
-                <p class="hint">Tip: ✏️ op een knop (zichtbaar bij ⚙️) past naam, link en tijd aan. Oude knoppen zonder tijd tellen standaard 2:00 af; knoppen met een andere link dan Spotify worden niet getoond.</p>
+                <p class="hint">Tip: ✏️ op een knop (zichtbaar bij ⚙️) past naam, link en tijd aan. Knoppen zonder ingestelde tijd tellen standaard 2:00 af. Zet je 0 min 0 sec, dan telt er niets af en toont de knop de ingevulde tekst. Elke link mag (Spotify, YouTube, enz.) en opent in een nieuw tabblad.</p>
                 <button onclick="clearAll()" class="btn-orange">🗑️ Wis Database</button>
             </div>
         </div>
@@ -231,6 +251,7 @@
         const db = getDatabase(app);
         const soundsRef = ref(db, 'sounds');
 
+        const DEFAULT_MESSAGE = 'Zie Timer Spel';
         const DEFAULT_DURATION = 120; // seconden, voor knoppen zonder ingestelde tijd
 
         let sounds = [];
@@ -244,11 +265,18 @@
         let audioCtx = null;
         let wakeLock = null;
 
-        const isSpotify = (link) => typeof link === 'string' && /spotify/i.test(link);
+        // Maakt van invoer een geldige link (https:// wordt toegevoegd als die ontbreekt), of geeft null terug
+        const cleanLink = (input) => {
+            let l = (input || '').trim();
+            if (!l) return null;
+            if (/^spotify:/i.test(l)) return l;
+            if (!/^https?:\/\//i.test(l)) l = 'https://' + l;
+            try { new URL(l); return l; } catch (e) { return null; }
+        };
 
         const getDuration = (s) => {
             const d = parseInt(s.duration, 10);
-            return Number.isFinite(d) && d > 0 ? d : DEFAULT_DURATION;
+            return Number.isFinite(d) && d >= 0 ? d : DEFAULT_DURATION;
         };
 
         const fmt = (secs) => {
@@ -260,7 +288,7 @@
         const readTime = (minId, secId) => {
             const m = Math.max(0, Math.min(99, parseInt(document.getElementById(minId).value, 10) || 0));
             const s = Math.max(0, Math.min(59, parseInt(document.getElementById(secId).value, 10) || 0));
-            return Math.max(1, m * 60 + s);
+            return m * 60 + s; // 0 = geen aftelklok, alleen tekst tonen
         };
 
         onValue(soundsRef, (snapshot) => {
@@ -292,13 +320,27 @@
             pausedRemaining = null;
 
             const overlay = document.getElementById('timer-overlay');
-            overlay.classList.remove('low', 'done');
+            overlay.classList.remove('low', 'done', 'message-mode');
             document.getElementById('timer-title').textContent = title;
             document.getElementById('pause-btn').textContent = '⏸ Pauze';
             overlay.style.display = 'flex';
 
             tick();
             timerInterval = setInterval(tick, 250);
+        }
+
+        // Geen aftelklok: toon alleen de ingestelde tekst
+        function showMessage(title, message) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            pausedRemaining = null;
+            requestWakeLock();
+            const overlay = document.getElementById('timer-overlay');
+            overlay.classList.remove('low', 'done');
+            overlay.classList.add('message-mode');
+            document.getElementById('timer-title').textContent = title;
+            document.getElementById('timer-display').textContent = (message || '').trim() || DEFAULT_MESSAGE;
+            overlay.style.display = 'flex';
         }
 
         function tick() {
@@ -315,6 +357,7 @@
                 timerInterval = null;
                 overlay.classList.remove('low');
                 overlay.classList.add('done');
+                document.getElementById('timer-display').textContent = 'Zie Timer Spel';
                 alarm();
             }
         }
@@ -379,7 +422,7 @@
             pausedRemaining = null;
             const overlay = document.getElementById('timer-overlay');
             overlay.style.display = 'none';
-            overlay.classList.remove('low', 'done');
+            overlay.classList.remove('low', 'done', 'message-mode');
             releaseWakeLock();
         };
 
@@ -407,12 +450,12 @@
             const soundboard = document.getElementById('soundboard');
             soundboard.innerHTML = '';
 
-            const spotifySounds = sounds.filter((s) => isSpotify(s.file));
+            const spotifySounds = sounds.filter((s) => s.file);
 
             if (spotifySounds.length === 0) {
                 const empty = document.createElement('div');
                 empty.id = 'empty-msg';
-                empty.textContent = 'Nog geen knoppen. Tik op ⚙️ om een Spotify-link toe te voegen.';
+                empty.textContent = 'Nog geen knoppen. Tik op ⚙️ om een link toe te voegen.';
                 soundboard.appendChild(empty);
                 return;
             }
@@ -429,7 +472,7 @@
 
                 const time = document.createElement('span');
                 time.className = 'btn-time';
-                time.textContent = '⏱ ' + fmt(duration);
+                time.textContent = duration === 0 ? '💬 Tekst' : '⏱ ' + fmt(duration);
 
                 const edit = document.createElement('span');
                 edit.className = 'edit-btn';
@@ -442,7 +485,8 @@
                 btn.append(label, time, edit, del);
 
                 btn.onclick = () => {
-                    startCountdown(sound.name || 'Naamloos', duration);
+                    if (duration === 0) showMessage(sound.name || 'Naamloos', sound.message);
+                    else startCountdown(sound.name || 'Naamloos', duration);
                     window.open(sound.file, '_blank');
                 };
 
@@ -464,11 +508,13 @@
 
         window.addSoundFromUI = () => {
             const name = document.getElementById('soundName').value.trim();
-            const file = document.getElementById('soundLink').value.trim();
-            if (!name || !file) return;
-            if (!isSpotify(file)) { alert('Dit is geen Spotify-link.'); return; }
+            if (!name) return;
+            const file = cleanLink(document.getElementById('soundLink').value);
+            if (!file) { alert('Vul een geldige link in.'); return; }
             const duration = readTime('soundMin', 'soundSec');
-            push(soundsRef, { name, file, type: 'spotify', duration });
+            const message = document.getElementById('soundMsg').value.trim();
+            push(soundsRef, { name, file, type: 'link', duration, message });
+            document.getElementById('soundMsg').value = '';
             document.getElementById('soundName').value = '';
             document.getElementById('soundLink').value = '';
         };
@@ -480,6 +526,7 @@
             document.getElementById('editLink').value = sound.file || '';
             document.getElementById('editMin').value = Math.floor(d / 60);
             document.getElementById('editSec').value = d % 60;
+            document.getElementById('editMsg').value = sound.message || '';
             document.getElementById('edit-modal').style.display = 'flex';
         }
 
@@ -491,11 +538,12 @@
         window.saveEdit = () => {
             if (!editingId) return;
             const name = document.getElementById('editName').value.trim();
-            const file = document.getElementById('editLink').value.trim();
-            if (!name || !file) return;
-            if (!isSpotify(file)) { alert('Dit is geen Spotify-link.'); return; }
+            if (!name) return;
+            const file = cleanLink(document.getElementById('editLink').value);
+            if (!file) { alert('Vul een geldige link in.'); return; }
             const duration = readTime('editMin', 'editSec');
-            update(ref(db, 'sounds/' + editingId), { name, file, type: 'spotify', duration });
+            const message = document.getElementById('editMsg').value.trim();
+            update(ref(db, 'sounds/' + editingId), { name, file, type: 'link', duration, message });
             closeEdit();
         };
 
