@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎄 Bergmansjes Kerst Soundboard 🎅</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+                        url('https://i.etsystatic.com/46345829/r/il/863da3/7142610526/il_1588xN.7142610526_gbzg.jpg');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-attachment: fixed;
+            background-size: cover;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* Logo met zoom */
+        #top-left-logo {
+            position: fixed; top: 15px; left: 15px; width: 80px; height: 80px;
+            border-radius: 50%; cursor: pointer; z-index: 11000;
+            transition: all 0.5s ease-in-out; object-fit: cover;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: 2px solid white;
+        }
+        #top-left-logo.fullscreen {
+            width: 100vw; height: 100vh; top: 0; left: 0; border-radius: 0;
+            z-index: 20000; border: none; box-shadow: none;
+        }
+
+        /* Sneeuw */
+        .snowflake {
+            color: #fff; font-size: 1em; position: fixed; top: -10%; z-index: 9999;
+            user-select: none; cursor: default; pointer-events: none;
+            animation-name: snowflakes-fall, snowflakes-shake;
+            animation-duration: 10s, 3s; animation-timing-function: linear, ease-in-out;
+            animation-iteration-count: infinite, infinite;
+        }
+        @keyframes snowflakes-fall { 0% { top: -10%; } 100% { top: 100%; } }
+        @keyframes snowflakes-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(80px); } }
+
+        /* Afteloverlay */
+        #timer-overlay {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle, #2c0b0b 0%, #000000 100%);
+            z-index: 10000; display: none; flex-direction: column;
+            align-items: center; justify-content: center; color: white; padding: 20px;
+            box-sizing: border-box; text-align: center;
+        }
+        #timer-title {
+            font-size: 1.6rem; opacity: 0.85; margin-bottom: 10px; max-width: 90vw;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        #timer-display {
+            font-size: 20vw; font-family: 'Courier New', monospace; font-weight: bold;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5); line-height: 1.1;
+        }
+        #timer-bar-wrap {
+            width: min(80vw, 600px); height: 12px; background: rgba(255,255,255,0.15);
+            border-radius: 6px; overflow: hidden; margin: 20px 0 40px;
+        }
+        #timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #16a34a, #facc15); transition: width 0.3s linear; }
+        #timer-overlay.low #timer-display { color: #facc15; }
+        #timer-overlay.low #timer-bar { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+        #timer-overlay.done #timer-display { color: #ef4444; animation: blink 0.8s steps(2, start) infinite; }
+        #timer-overlay.done #timer-bar { width: 0 !important; }
+        @keyframes blink { to { visibility: hidden; } }
+
+        .timer-controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .back-button, .ctrl-button {
+            color: white; border: none; padding: 18px 40px; font-size: 1.5rem;
+            border-radius: 50px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: transform 0.2s;
+        }
+        .back-button { background: #ef4444; padding: 20px 60px; font-size: 2rem; }
+        .ctrl-button { background: #3b82f6; }
+        .back-button:active, .ctrl-button:active { transform: scale(0.95); }
+
+        /* Container & knoppen */
+        .container { max-width: 900px; width: 100%; position: relative; z-index: 10; }
+        h1 { color: white; text-align: center; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); margin-top: 40px; }
+
+        .settings-toggle {
+            position: absolute; top: 0; right: 0; font-size: 30px; cursor: pointer;
+            z-index: 100; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 50%;
+        }
+
+        .admin-section { display: none; }
+        .show-admin .admin-section { display: block; }
+
+        .upload-section {
+            background: rgba(255,255,255,0.95); border-radius: 12px;
+            padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .upload-section h3 { margin-top: 0; }
+        .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .form-row input { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
+        .form-row .grow { flex: 1; min-width: 160px; }
+        .time-input { width: 64px; text-align: center; }
+        .time-label { display: flex; align-items: center; gap: 6px; color: #333; font-weight: bold; }
+        .btn-green { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-grey { background: #9ca3af; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-orange { background: #f59e0b; width: 100%; margin-top: 10px; border: none; padding: 10px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
+        .hint { font-size: 12px; color: #555; margin: 8px 0 0; }
+
+        .soundboard {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; margin-top: 20px;
+        }
+
+        .sound-button {
+            border: none; border-radius: 12px; padding: 25px 15px;
+            font-size: 15px; font-weight: bold; cursor: pointer;
+            position: relative; min-height: 90px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; text-align: center;
+            transition: transform 0.2s, filter 0.2s;
+        }
+        .sound-button:active { transform: scale(0.95); }
+        .btn-time { font-size: 12px; font-weight: normal; opacity: 0.85; }
+
+        .dynamic-btn:nth-child(5n+1) { background: linear-gradient(145deg, #d42426, #8b1e1f); color: white; }
+        .dynamic-btn:nth-child(5n+2) { background: linear-gradient(145deg, #165b33, #0d3b21); color: white; }
+        .dynamic-btn:nth-child(5n+3) { background: linear-gradient(145deg, #f8b229, #c78d1f); color: #332200; }
+        .dynamic-btn:nth-child(5n+4) { background: linear-gradient(145deg, #5dade2, #2e86c1); color: white; }
+        .dynamic-btn:nth-child(5n+5) { background: linear-gradient(145deg, #ffffff, #dcdcdc); color: #2c3e50; }
+
+        .delete-btn, .edit-btn { position: absolute; top: 5px; border: none; border-radius: 50%; width: 26px; height: 26px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
+        .show-admin .delete-btn, .show-admin .edit-btn { display: flex; }
+        .delete-btn { right: 5px; background: #ef4444; color: white; }
+        .edit-btn { right: 35px; background: #3b82f6; color: white; }
+
+        #status { color: white; font-size: 0.8em; margin-bottom: 10px; text-align: center; }
+        #empty-msg { grid-column: 1 / -1; color: white; text-align: center; opacity: 0.85; padding: 30px 10px; }
+
+        /* Bewerk-venster */
+        #edit-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 15000;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        #edit-modal .upload-section { width: 100%; max-width: 520px; margin: 0; }
+    </style>
+</head>
+<body id="body">
+
+    <img src="https://i.imgur.com/YPM7wa3.png" id="top-left-logo" onclick="toggleZoom()" alt="Logo">
+
+    <div id="timer-overlay">
+        <div id="timer-title"></div>
+        <div id="timer-display">00:00</div>
+        <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+        <div class="timer-controls">
+            <button class="ctrl-button" id="pause-btn" onclick="togglePause()">⏸ Pauze</button>
+            <button class="ctrl-button" onclick="addTime(30)">➕ 30 sec</button>
+            <button class="back-button" onclick="stopAndReturn()">⏹ STOP / TERUG</button>
+        </div>
+    </div>
+
+    <!-- Bewerk-venster -->
+    <div id="edit-modal">
+        <div class="upload-section">
+            <h3>✏️ Knop aanpassen</h3>
+            <div class="form-row" style="margin-bottom:10px;">
+                <input type="text" id="editName" class="grow" placeholder="Naam" />
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <input type="url" id="editLink" class="grow" placeholder="Spotify-link" />
+            </div>
+            <div class="form-row" style="margin-bottom:15px;">
+                <span class="time-label">⏱ Aftelklok:
+                    <input type="number" id="editMin" class="time-input" min="0" max="99" value="2" /> min
+                    <input type="number" id="editSec" class="time-input" min="0" max="59" value="0" /> sec
+                </span>
+            </div>
+            <div class="form-row">
+                <button class="btn-green" onclick="saveEdit()">Opslaan</button>
+                <button class="btn-grey" onclick="closeEdit()">Annuleren</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="settings-toggle" onclick="toggleSettings()">⚙️</div>
+        <h1>🎄Bergmansjes Kerst Soundboard 🎅</h1>
+        <div id="status">Verbinden...</div>
+
+        <div class="soundboard" id="soundboard"></div>
+
+        <div class="admin-section">
+            <div class="upload-section">
+                <h3>Nieuwe Spotify-knop toevoegen</h3>
+                <div class="form-row">
+                    <input type="text" id="soundName" class="grow" placeholder="Naam" />
+                    <input type="url" id="soundLink" class="grow" placeholder="Spotify-link" />
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                    <span class="time-label">⏱ Aftelklok:
+                        <input type="number" id="soundMin" class="time-input" min="0" max="99" value="2" /> min
+                        <input type="number" id="soundSec" class="time-input" min="0" max="59" value="0" /> sec
+                    </span>
+                    <button class="btn-green" onclick="addSoundFromUI()">Toevoegen</button>
+                </div>
+                <p class="hint">Tip: ✏️ op een knop (zichtbaar bij ⚙️) past naam, link en tijd aan. Oude knoppen zonder tijd tellen standaard 2:00 af; knoppen met een andere link dan Spotify worden niet getoond.</p>
+                <button onclick="clearAll()" class="btn-orange">🗑️ Wis Database</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxaLLuj1KQYQRGVV34vE6wT1M41cF40RE",
+            authDomain: "kerstsoundboard.firebaseapp.com",
+            databaseURL: "https://kerstsoundboard-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "kerstsoundboard",
+            storageBucket: "kerstsoundboard.firebasestorage.app",
+            messagingSenderId: "200190980377",
+            appId: "1:200190980377:web:617b71d9875f2ee9551588",
+            measurementId: "G-37Z9YF5S6N"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const soundsRef = ref(db, 'sounds');
+
+        const DEFAULT_DURATION = 120; // seconden, voor knoppen zonder ingestelde tijd
+
+        let sounds = [];
+        let editingId = null;
+
+        // Afteller-status
+        let timerInterval = null;
+        let endTime = 0;          // tijdstip (ms) waarop de klok op 0 staat
+        let totalSeconds = 0;     // totale lengte, voor de voortgangsbalk
+        let pausedRemaining = null; // ms over tijdens pauze
+        let audioCtx = null;
+        let wakeLock = null;
+
+        const isSpotify = (link) => typeof link === 'string' && /spotify/i.test(link);
+
+        const getDuration = (s) => {
+            const d = parseInt(s.duration, 10);
+            return Number.isFinite(d) && d > 0 ? d : DEFAULT_DURATION;
+        };
+
+        const fmt = (secs) => {
+            const m = Math.floor(secs / 60).toString().padStart(2, '0');
+            const s = (secs % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        };
+
+        const readTime = (minId, secId) => {
+            const m = Math.max(0, Math.min(99, parseInt(document.getElementById(minId).value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(document.getElementById(secId).value, 10) || 0));
+            return Math.max(1, m * 60 + s);
+        };
+
+        onValue(soundsRef, (snapshot) => {
+            const data = snapshot.val();
+            document.getElementById('status').textContent = "✅ Cloud Verbonden";
+            sounds = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })) : [];
+            renderSoundboard();
+        }, (err) => {
+            document.getElementById('status').textContent = "⚠️ Geen verbinding: " + err.message;
+        });
+
+        window.toggleZoom = () => {
+            document.getElementById('top-left-logo').classList.toggle('fullscreen');
+        };
+
+        /* ---------- Aftelklok ---------- */
+
+        function startCountdown(title, seconds) {
+            // AudioContext moet binnen een klik gestart worden om later te mogen piepen
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+            requestWakeLock();
+
+            clearInterval(timerInterval);
+            totalSeconds = seconds;
+            endTime = Date.now() + seconds * 1000;
+            pausedRemaining = null;
+
+            const overlay = document.getElementById('timer-overlay');
+            overlay.classList.remove('low', 'done');
+            document.getElementById('timer-title').textContent = title;
+            document.getElementById('pause-btn').textContent = '⏸ Pauze';
+            overlay.style.display = 'flex';
+
+            tick();
+            timerInterval = setInterval(tick, 250);
+        }
+
+        function tick() {
+            const overlay = document.getElementById('timer-overlay');
+            const remainingMs = Math.max(0, endTime - Date.now());
+            const remaining = Math.ceil(remainingMs / 1000);
+
+            document.getElementById('timer-display').textContent = fmt(remaining);
+            document.getElementById('timer-bar').style.width = (totalSeconds > 0 ? (remainingMs / (totalSeconds * 1000)) * 100 : 0) + '%';
+            overlay.classList.toggle('low', remaining <= 10 && remaining > 0);
+
+            if (remainingMs <= 0) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                overlay.classList.remove('low');
+                overlay.classList.add('done');
+                alarm();
+            }
+        }
+
+        function alarm() {
+            try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+            if (!audioCtx) return;
+            [0, 0.4, 0.8].forEach((t) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + t);
+                gain.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.3);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + t);
+                osc.stop(audioCtx.currentTime + t + 0.32);
+            });
+        }
+
+        window.togglePause = () => {
+            const overlay = document.getElementById('timer-overlay');
+            if (overlay.classList.contains('done')) return;
+            const btn = document.getElementById('pause-btn');
+            if (pausedRemaining === null) {
+                pausedRemaining = Math.max(0, endTime - Date.now());
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.textContent = '▶️ Verder';
+            } else {
+                endTime = Date.now() + pausedRemaining;
+                pausedRemaining = null;
+                btn.textContent = '⏸ Pauze';
+                tick();
+                timerInterval = setInterval(tick, 250);
+            }
+        };
+
+        window.addTime = (secs) => {
+            const overlay = document.getElementById('timer-overlay');
+            if (pausedRemaining !== null) {
+                pausedRemaining += secs * 1000;
+                totalSeconds += secs;
+                document.getElementById('timer-display').textContent = fmt(Math.ceil(pausedRemaining / 1000));
+                return;
+            }
+            if (overlay.classList.contains('done')) {
+                overlay.classList.remove('done');
+                endTime = Date.now();
+                totalSeconds = 0;
+            }
+            endTime += secs * 1000;
+            totalSeconds += secs;
+            if (!timerInterval) timerInterval = setInterval(tick, 250);
+            tick();
+        };
+
+        window.stopAndReturn = () => {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            pausedRemaining = null;
+            const overlay = document.getElementById('timer-overlay');
+            overlay.style.display = 'none';
+            overlay.classList.remove('low', 'done');
+            releaseWakeLock();
+        };
+
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator && !wakeLock) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => { wakeLock = null; });
+                }
+            } catch (e) {}
+        }
+        function releaseWakeLock() {
+            try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && document.getElementById('timer-overlay').style.display === 'flex') {
+                requestWakeLock();
+                if (timerInterval) tick();
+            }
+        });
+
+        /* ---------- Soundboard ---------- */
+
+        function renderSoundboard() {
+            const soundboard = document.getElementById('soundboard');
+            soundboard.innerHTML = '';
+
+            const spotifySounds = sounds.filter((s) => isSpotify(s.file));
+
+            if (spotifySounds.length === 0) {
+                const empty = document.createElement('div');
+                empty.id = 'empty-msg';
+                empty.textContent = 'Nog geen knoppen. Tik op ⚙️ om een Spotify-link toe te voegen.';
+                soundboard.appendChild(empty);
+                return;
+            }
+
+            spotifySounds.forEach((sound) => {
+                const duration = getDuration(sound);
+
+                const btn = document.createElement('button');
+                btn.className = 'sound-button dynamic-btn';
+
+                const label = document.createElement('span');
+                label.className = 'btn-text';
+                label.textContent = sound.name || 'Naamloos';
+
+                const time = document.createElement('span');
+                time.className = 'btn-time';
+                time.textContent = '⏱ ' + fmt(duration);
+
+                const edit = document.createElement('span');
+                edit.className = 'edit-btn';
+                edit.textContent = '✏️';
+
+                const del = document.createElement('span');
+                del.className = 'delete-btn';
+                del.textContent = '×';
+
+                btn.append(label, time, edit, del);
+
+                btn.onclick = () => {
+                    startCountdown(sound.name || 'Naamloos', duration);
+                    window.open(sound.file, '_blank');
+                };
+
+                edit.onclick = (e) => {
+                    e.stopPropagation();
+                    openEdit(sound);
+                };
+
+                del.onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm('Verwijderen?')) set(ref(db, 'sounds/' + sound.id), null);
+                };
+
+                soundboard.appendChild(btn);
+            });
+        }
+
+        /* ---------- Beheer ---------- */
+
+        window.addSoundFromUI = () => {
+            const name = document.getElementById('soundName').value.trim();
+            const file = document.getElementById('soundLink').value.trim();
+            if (!name || !file) return;
+            if (!isSpotify(file)) { alert('Dit is geen Spotify-link.'); return; }
+            const duration = readTime('soundMin', 'soundSec');
+            push(soundsRef, { name, file, type: 'spotify', duration });
+            document.getElementById('soundName').value = '';
+            document.getElementById('soundLink').value = '';
+        };
+
+        function openEdit(sound) {
+            editingId = sound.id;
+            const d = getDuration(sound);
+            document.getElementById('editName').value = sound.name || '';
+            document.getElementById('editLink').value = sound.file || '';
+            document.getElementById('editMin').value = Math.floor(d / 60);
+            document.getElementById('editSec').value = d % 60;
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+
+        window.closeEdit = () => {
+            editingId = null;
+            document.getElementById('edit-modal').style.display = 'none';
+        };
+
+        window.saveEdit = () => {
+            if (!editingId) return;
+            const name = document.getElementById('editName').value.trim();
+            const file = document.getElementById('editLink').value.trim();
+            if (!name || !file) return;
+            if (!isSpotify(file)) { alert('Dit is geen Spotify-link.'); return; }
+            const duration = readTime('editMin', 'editSec');
+            update(ref(db, 'sounds/' + editingId), { name, file, type: 'spotify', duration });
+            closeEdit();
+        };
+
+        window.toggleSettings = () => document.getElementById('body').classList.toggle('show-admin');
+        window.clearAll = () => { if (confirm('Alles wissen?')) set(soundsRef, null); };
+
+        function createSnow() {
+            for (let i = 0; i < 20; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = '❄';
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.animationDuration = (Math.random() * 5 + 7) + 's';
+                flake.style.opacity = Math.random();
+                document.body.appendChild(flake);
+            }
+        }
+        createSnow();
+    </script>
+</body>
+</html>
